@@ -56,6 +56,7 @@ int main(int argc, char *argv[]) {
 
     return 0;
 }
+
 /**
  * @brief Read the super block and retrieve its information
  */
@@ -101,6 +102,7 @@ void super_block_info() {
 void fat_info(FILE *disk) {
     for(uint32_t i = 0; i < block_count; i++) {
         unsigned char entry[4];
+        
         if(fread(entry, 1, 4, disk) != 4) {
             perror("fread");
             fclose(disk);
