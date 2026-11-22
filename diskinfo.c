@@ -1,11 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 
 unsigned char superblock[512];
 
 /* Super block's informations */
-u_int16_t block_size;
-u_int32_t block_count;
+uint16_t block_size;
+uint32_t block_count;
 uint32_t fat_start;
 uint32_t fat_block;
 uint32_t root_dir_start;
