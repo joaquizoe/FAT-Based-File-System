@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 
 unsigned char superblock[512];
 
@@ -14,6 +15,7 @@ uint32_t root_dir_block;
 
 void super_block_info();
 void directory_info(FILE *disk);
+uint32_t find_directory(FILE *disk, char *path);
 
 int main(int argc, char *argv[]) {
     if(argc != 2 && argc != 3) {
@@ -38,8 +40,21 @@ int main(int argc, char *argv[]) {
     /* Retrieve the super block's information */
     super_block_info();
 
+    uint32_t start_block = root_dir_start;
+
+    if(argc == 3) {
+        start_block = find_directory(disk, argv[2] + 1);
+
+        if(start_block == 0) {
+            printf("Directory not found!\n");
+            exit(1);
+        }
+    }
+
     /* Source: https://www.geeksforgeeks.org/cpp/fseek-in-c-with-example/ */
-    fseek(disk, block_size * root_dir_block, SEEK_SET);
+    fseek(disk, block_size * start_block, SEEK_SET);
+
+    directory_info(disk);
 
     return 0;
 }
@@ -115,6 +130,69 @@ void directory_info(FILE *disk) {
                              ((uint32_t) entry[11] << 8) |
                              entry[12];
 
-        
+        char filename[32];
+
+        memcpy(filename, entry + 27, 31);
+        filename[31] = '\0';
+
+        uint16_t year = ((uint16_t) entry[13] << 8) |
+                        entry[14];
+
+        unsigned int month = entry[15];
+        unsigned int day = entry[16];
+        unsigned int hour = entry[17];
+        unsigned int minute = entry[18];
+        unsigned int second = entry[19];
+
+        printf("%c %10u %30s %04u/%02u/%02u %02u:%02u:%02u\n",
+                type, file_size, filename, year, month, day, hour, minute, second);
     }
+}
+
+uint32_t find_directory(FILE *disk, char *path) {
+    fseek(disk, block_size * root_dir_start, SEEK_SET);
+
+    uint32_t entries_per_block = block_size / 64;
+
+    for(uint32_t i = 0; i < root_dir_block * entries_per_block; i++) {
+        unsigned char entry[64];
+
+        if(fread(entry, 1, 64, disk) != 64) {
+            perror("fread");
+            fclose(disk);
+            exit(1);
+        }
+
+        unsigned char status = entry[0];
+
+        if((status & 0x01) == 0) {
+            continue;
+        }
+
+        char type;
+
+        if(status & 0x02) {
+            type = 'F';
+        } else if(status & 0x04) {
+            type = 'D';
+        } else {
+            continue;
+        }
+
+        char filename[32];
+
+        memcpy(filename, entry + 27, 31);
+        filename[31] = '\0';
+
+        if(strcmp(filename, path) == 0 && type == 'D') {
+            uint32_t start_block = ((uint32_t) entry[1] << 24) |
+                                   ((uint32_t) entry[2] << 16) |
+                                   ((uint32_t) entry[3] << 8) |
+                                   entry[4];
+
+            return start_block;
+        }
+    }
+
+    return 0;
 }
