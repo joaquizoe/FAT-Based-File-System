@@ -193,6 +193,6 @@ uint32_t find_directory(FILE *disk, char *path) {
             return start_block;
         }
     }
-
+    
     return 0;
 }
