@@ -1,3 +1,9 @@
+/**
+ * @brief P3: A Simple File System (SFS)
+ * @author Joaqui Zoe Santiago
+ * @date November 22, 2026
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -13,6 +19,7 @@ uint32_t fat_block;
 uint32_t root_dir_start;
 uint32_t root_dir_block;
 
+/* Function Declarations */
 void super_block_info();
 void directory_info(FILE *disk, uint32_t start_block, uint32_t dir_blocks);
 uint32_t find_directory(FILE *disk, uint32_t start_block, char *path, uint32_t *dir_blocks);

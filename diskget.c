@@ -1,3 +1,9 @@
+/**
+ * @brief P3: A Simple File System (SFS)
+ * @author Joaqui Zoe Santiago
+ * @date November 29, 2026
+ */
+
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -21,7 +27,6 @@ uint32_t find_file(FILE *disk, uint32_t start_block, char *path, uint32_t dir_bl
 void get_file(FILE *disk, uint32_t file_start, uint32_t file_size, char *output_name);
 
 int main(int argc, char *argv[]) {
-
     if(argc != 4) {
         printf("Too many or not enough arguments!\n");
         exit(1);
@@ -48,7 +53,6 @@ int main(int argc, char *argv[]) {
     uint32_t dir_blocks = root_dir_block;
 
     char *token = strtok(argv[2], "/");
-
     if(token == NULL) {
         printf("File not found.\n");
         fclose(disk);
@@ -200,7 +204,6 @@ uint32_t get_next_block(FILE *disk, uint32_t current_block) {
            ((uint32_t) entry[2] << 8) |
            entry[3];
 }
-
 
 uint32_t find_file(FILE *disk, uint32_t start_block, char *path, uint32_t dir_blocks, uint32_t *file_size) {
     uint32_t entries_per_block = block_size / 64;

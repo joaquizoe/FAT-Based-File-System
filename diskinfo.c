@@ -1,3 +1,9 @@
+/**
+ * @brief P3: A Simple File System (SFS)
+ * @author Joaqui Zoe Santiago
+ * @date November 21, 2026
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
@@ -28,6 +34,7 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
+    /* Open the file system */
     FILE *disk = fopen(argv[1], "rb");
     if(disk == NULL) {
         perror("fopen");
