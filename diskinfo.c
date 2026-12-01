@@ -30,11 +30,11 @@ void print_info();
 
 int main(int argc, char *argv[]) {
     if(argc != 2) {
-        printf("Too many arguments!\n");
+        printf("Wrong number of arguments.\n");
         exit(1);
     }
 
-    /* Open the file system */
+    /* Open the file */
     FILE *disk = fopen(argv[1], "rb");
     if(disk == NULL) {
         perror("fopen");
@@ -60,6 +60,9 @@ int main(int argc, char *argv[]) {
 
     /* Print super block and FAT's information */
     print_info();
+
+    /* Close the file */
+    fclose(disk);
 
     return 0;
 }

@@ -28,11 +28,11 @@ void get_file(FILE *disk, uint32_t file_start, uint32_t file_size, char *output_
 
 int main(int argc, char *argv[]) {
     if(argc != 4) {
-        printf("Too many or not enough arguments!\n");
+        printf("Wrong number of arguments.\n");
         exit(1);
     }
 
-    /* Open the file system */
+    /* Open the file */
     FILE *disk = fopen(argv[1], "rb");
     if(disk == NULL) {
         perror("fopen");
@@ -55,6 +55,8 @@ int main(int argc, char *argv[]) {
     uint32_t dir_blocks = root_dir_block;
 
     char *token = strtok(argv[2], "/");
+
+    /* If no token found, exit */
     if(token == NULL) {
         printf("File not found.\n");
         fclose(disk);
@@ -63,9 +65,12 @@ int main(int argc, char *argv[]) {
 
     char *next_token = strtok(NULL, "/");
 
+    /* Traverse the directories unti the last token is reached */
     while(next_token != NULL) {
+        /* Get the starting block of the directory and update dir_blocks through pointer */
         start_block = find_directory(disk, start_block, token, &dir_blocks);
 
+        /* If start_block is 0, exit */
         if(start_block == 0) {
             printf(" File not found.\n");
             fclose(disk);
@@ -76,25 +81,33 @@ int main(int argc, char *argv[]) {
         next_token = strtok(NULL, "/");
     }
 
+    /* The last token is the file name */
     char *file_name = token;
 
+    /* Find the starting block of the file and update file_size through pointer */
     uint32_t file_size;
 
     uint32_t file_start = find_file(disk, start_block, file_name, dir_blocks, &file_size);
 
+    /* If file_start = 0, exit */
     if(file_start == 0) {
         printf(" File not found.\n");
         fclose(disk);
         exit(1);
     }
 
+    /* Get the file from disk */
     get_file(disk, file_start, file_size, argv[3]);
 
+    /* Close the file */
     fclose(disk);
 
     return 0;
 }
 
+/**
+ * @brief Read the super block and retrieve its information
+ */
 void super_block_info() {
     /* Retrieve the block size */
     block_size = ((uint16_t) superblock[8] << 8) | superblock[9];
@@ -130,6 +143,14 @@ void super_block_info() {
                      superblock[29];        
 }
 
+/**
+ * @brief Find the directory by searching through directory entries
+ * @param disk Pointer to the opened file
+ * @param start_block Starting block of the directory
+ * @param path Name of the directory to find 
+ * @param dir_blocks Pointer to the number of blocks belonging to the directory
+ * @return Starting block of the directory if found, 0 otherwise
+ */
 uint32_t find_directory(FILE *disk, uint32_t start_block, char *path, uint32_t *dir_blocks) {
     uint32_t entries_per_block = block_size / 64;
     uint32_t current_block = start_block;
@@ -190,6 +211,12 @@ uint32_t find_directory(FILE *disk, uint32_t start_block, char *path, uint32_t *
     return 0;
 }
 
+/**
+ * @brief Get the next block through the FAT 
+ * @param disk Pointer to the opened file
+ * @param current_block The current block 
+ * @return The next block number stored in the FAT
+ */
 uint32_t get_next_block(FILE *disk, uint32_t current_block) {
     unsigned char entry[4];
 
@@ -207,6 +234,15 @@ uint32_t get_next_block(FILE *disk, uint32_t current_block) {
            entry[3];
 }
 
+/**
+ * @brief Find the file by searching through directory entries
+ * @param disk Pointer to the opened file
+ * @param start_block Starting block of the directory
+ * @param path Name of the file to find 
+ * @param dir_blocks Number of blocks belonging to the directory
+ * @param file_size Pointer to store the size of the file 
+ * @return Starting block of the file if found, 0 otherwise
+ */
 uint32_t find_file(FILE *disk, uint32_t start_block, char *path, uint32_t dir_blocks, uint32_t *file_size) {
     uint32_t entries_per_block = block_size / 64;
     uint32_t current_block = start_block;
@@ -267,6 +303,13 @@ uint32_t find_file(FILE *disk, uint32_t start_block, char *path, uint32_t dir_bl
     return 0;
 }
 
+/**
+ * @brief Get the file from disk to the current directory 
+ * @param disk Pointer to the opened file
+ * @param file_start Starting block of the file
+ * @param file_size Size of the file 
+ * @param output_name The name of the output file 
+ */
 void get_file(FILE *disk, uint32_t file_start, uint32_t file_size, char *output_name) {
     FILE *output = fopen(output_name, "wb");
 
