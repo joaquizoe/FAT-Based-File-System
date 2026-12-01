@@ -21,16 +21,20 @@ uint32_t root_dir_block;
 
 /* Function Declarations */
 void super_block_info();
+
 void directory_info(FILE *disk, uint32_t start_block, uint32_t dir_blocks);
+
 uint32_t find_directory(FILE *disk, uint32_t start_block, char *path, uint32_t *dir_blocks);
+
 uint32_t get_next_block(FILE *disk, uint32_t current_block);
 
 int main(int argc, char *argv[]) {
     if(argc != 2 && argc != 3) {
-        printf("Too many or not enough arguments!\n");
+        printf("Wrong number of arguments arguments.\n");
         exit(1);
     }
 
+    /* Open the file system */
     FILE *disk = fopen(argv[1], "rb");
     if(disk == NULL) {
         perror("fopen");
@@ -48,6 +52,7 @@ int main(int argc, char *argv[]) {
     /* Retrieve the super block's information */
     super_block_info();
 
+    /* Tokenize the path given */
     uint32_t start_block = root_dir_start;
     uint32_t dir_blocks = root_dir_block;
 
@@ -67,6 +72,7 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    /* Print the directory's information */
     directory_info(disk, start_block, dir_blocks);
 
     fclose(disk);

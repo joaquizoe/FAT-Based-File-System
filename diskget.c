@@ -32,6 +32,7 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
+    /* Open the file system */
     FILE *disk = fopen(argv[1], "rb");
     if(disk == NULL) {
         perror("fopen");
@@ -49,6 +50,7 @@ int main(int argc, char *argv[]) {
     /* Retrieve the super block's information */
     super_block_info();
 
+    /* Tokenize the path given */
     uint32_t start_block = root_dir_start;
     uint32_t dir_blocks = root_dir_block;
 

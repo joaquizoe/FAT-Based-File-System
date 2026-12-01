@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
+#include <time.h>
 
 unsigned char superblock[512];
 
@@ -26,6 +27,8 @@ uint32_t get_next_block(FILE *disk, uint32_t current_block);
 uint32_t find_free_blocks(FILE *disk, uint32_t blocks_needed, uint32_t *free_blocks);
 long find_unused_directory(FILE *disk, uint32_t start_block, uint32_t dir_blocks);
 void put_file(FILE *disk, FILE *input, uint32_t input_size, uint32_t found, uint32_t *free_blocks);
+void update_fat(FILE *disk, uint32_t found, uint32_t *free_blocks);
+void create_directory_entry(FILE *disk, long entry_position, char *file_name, uint32_t start_block, uint32_t found, uint32_t input_size);
 
 int main(int argc, char *argv[]) {
     if(argc != 4) {
@@ -33,6 +36,7 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
+    /* Open the file system */
     FILE *disk = fopen(argv[1], "rb+");
     if(disk == NULL) {
         perror("fopen");
@@ -122,12 +126,105 @@ int main(int argc, char *argv[]) {
         exit(1);
     }
 
+    if(strlen(file_name) > 30) {
+        printf("File name is too long.\n");
+        fclose(disk);
+        fclose(input);
+        exit(1);
+    }
+
     put_file(disk, input, input_size, found, free_blocks);
+
+    update_fat(disk, found, free_blocks);
+
+    uint32_t file_start = found > 0 ? free_blocks[0] : 0;
+
+    create_directory_entry(disk, entry_position, file_name, file_start, found, input_size);
 
     fclose(disk);
     fclose(input);
 
     exit(0);
+}
+
+void create_directory_entry(FILE *disk, long entry_position, char *file_name, uint32_t start_block, uint32_t found, uint32_t input_size) {
+    unsigned char entry[64] = {0};
+
+    /* Status */
+    entry[0] = 0x03;
+
+    /* Starting Block */
+    entry[1] = (start_block >> 24) & 0xFF;
+    entry[2] = (start_block >> 16) & 0xFF;
+    entry[3] = (start_block >> 8) & 0xFF;
+    entry[4] = start_block & 0xFF;
+
+    /* Number of Blocks */
+    entry[5] = (found >> 24) & 0xFF;
+    entry[6] = (found >> 16) & 0xFF;
+    entry[7] = (found >> 8) & 0xFF;
+    entry[8] = found & 0xFF;
+
+    /* File Size */
+    entry[9] = (input_size >> 24) & 0xFF;
+    entry[10] = (input_size >> 16) & 0xFF;
+    entry[11] = (input_size >> 8) & 0xFF;
+    entry[12] = input_size & 0xFF;
+
+    /* Create Time */
+    /* Source: https://www.w3schools.com/c/c_date_time.php */
+    time_t now = time(NULL);
+    struct tm *date = localtime(&now);
+
+    uint16_t year = date->tm_year + 1900;
+
+    entry[13] = (year >> 8) & 0xFF;
+    entry[14] = year & 0xFF;
+    entry[15] = date->tm_mon + 1;
+    entry[16] = date->tm_mday; 
+    entry[17] = date->tm_hour;
+    entry[18] = date->tm_min;
+    entry[19] = date->tm_sec;
+
+    /* Modify Time */
+    memcpy(entry + 20, entry + 13, 7);
+
+    /* File Name */
+    memcpy(entry + 27, file_name, strlen(file_name) + 1);
+
+    /* Unused */
+    memset(entry + 58, 0xFF, 6);
+
+    fseek(disk, entry_position, SEEK_SET);
+
+    if(fwrite(entry, 1, 64, disk) != 64) {
+         perror("fwrite");
+        fclose(disk);
+        exit(1);
+    }
+}
+
+void update_fat(FILE *disk, uint32_t found, uint32_t *free_blocks) {
+    for(uint32_t i = 0; i < found; i++) {
+        uint32_t next_block;
+
+        next_block = i + 1 < found ? free_blocks[i + 1] : 0xFFFFFFFF;
+
+        unsigned char entry[4];
+
+        entry[0] = (next_block >> 24) & 0xFF;
+        entry[1] = (next_block >> 16) & 0xFF;
+        entry[2] = (next_block >> 8) & 0xFF;
+        entry[3] = next_block & 0xFF;
+
+        fseek(disk, fat_start * block_size + free_blocks[i] * 4, SEEK_SET);
+
+        if(fwrite(entry, 1, 4, disk) != 4) {
+            perror("fwrite");
+            fclose(disk);
+            exit(1);
+        }
+    }
 }
 
 void put_file(FILE *disk, FILE *input, uint32_t input_size, uint32_t found, uint32_t *free_blocks) {
@@ -147,7 +244,7 @@ void put_file(FILE *disk, FILE *input, uint32_t input_size, uint32_t found, uint
             fclose(input);
             exit(1);
         }
-
+        
         fseek(disk, free_blocks[i] * block_size, SEEK_SET);
 
         if(fwrite(buffer, 1, bytes_to_write, disk) != bytes_to_write) {
