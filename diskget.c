@@ -72,7 +72,7 @@ int main(int argc, char *argv[]) {
 
         /* If start_block is 0, exit */
         if(start_block == 0) {
-            printf(" File not found.\n");
+            printf("File not found.\n");
             fclose(disk);
             exit(1);
         }
@@ -89,9 +89,9 @@ int main(int argc, char *argv[]) {
 
     uint32_t file_start = find_file(disk, start_block, file_name, dir_blocks, &file_size);
 
-    /* If file_start = 0, exit */
-    if(file_start == 0) {
-        printf(" File not found.\n");
+    /* If the file is not found, exit */
+    if(file_start == 0xFFFFFFFF) {
+        printf("File not found.\n");
         fclose(disk);
         exit(1);
     }
@@ -241,7 +241,7 @@ uint32_t get_next_block(FILE *disk, uint32_t current_block) {
  * @param path Name of the file to find 
  * @param dir_blocks Number of blocks belonging to the directory
  * @param file_size Pointer to store the size of the file 
- * @return Starting block of the file if found, 0 otherwise
+ * @return Starting block of the file if found, 0xFFFFFFFF otherwise
  */
 uint32_t find_file(FILE *disk, uint32_t start_block, char *path, uint32_t dir_blocks, uint32_t *file_size) {
     uint32_t entries_per_block = block_size / 64;
@@ -300,7 +300,7 @@ uint32_t find_file(FILE *disk, uint32_t start_block, char *path, uint32_t dir_bl
         }
     }
 
-    return 0;
+    return 0xFFFFFFFF;
 }
 
 /**
