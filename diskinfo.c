@@ -1,5 +1,5 @@
 /**
- * @brief P3: A Simple File System (SFS)
+ * @brief FAT-Based File System
  * @author Joaqui Zoe Santiago
  * @date November 21, 2026
  */

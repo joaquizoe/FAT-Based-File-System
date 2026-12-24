@@ -1,5 +1,4 @@
-CSC 360 Programming Assignment 3
-P3: A Simple File System (SFS)
+FAT-Based File System
 
 Design & Implementation
 1) diskinfo 
@@ -35,4 +34,4 @@ Compilation & Usage
 
 Implementation Decisions
     Manual bit shifting is used for byte ordering instead of the hton/ntoh functions. Duplicate file insertion is allowed
-    by the current implementation. These implementation decisions were discussed with the TA.
+    by the current implementation.
